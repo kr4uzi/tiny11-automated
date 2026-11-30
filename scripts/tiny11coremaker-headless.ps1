@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Headless script to build a minimized Windows 11 Core image for CI/CD automation.
 
@@ -952,8 +952,13 @@ function Remove-BitLockerComponents {
     foreach ($path in $bitlockerPaths) {
         if (Test-Path $path) {
             Write-Log "Deleting: $path"
-            & takeown /f $path /r /d $(Get-TakeownYesAnswer) /a 2>&1 | Out-Null
-            & icacls $path /grant "$($adminGroup.Value):(F)" /T /C 2>&1 | Out-Null
+            if (Test-Path -LiteralPath $path -PathType Container) {
+                & takeown /f $path /r /d $(Get-TakeownYesAnswer) /a 2>&1 | Out-Null
+                & icacls $path /grant "$($adminGroup.Value):(F)" /T /C 2>&1 | Out-Null
+            } else {
+                & takeown /f $path /a 2>&1 | Out-Null
+                & icacls $path /grant "$($adminGroup.Value):(F)" /C 2>&1 | Out-Null
+            }
             Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
@@ -1191,12 +1196,12 @@ function Optimize-WinSxS {
     }
 
     # Copy each directory
-    foreach ($dir in $dirsToCopy) {
+    foreach ($dir in ($dirsToCopy | Select-Object -Unique)) {
         $sourceDirs = Get-ChildItem -Path $sourceDirectory -Filter $dir -Directory
         foreach ($sourceDir in $sourceDirs) {
             $destDir = Join-Path -Path $destinationDirectory -ChildPath $sourceDir.Name
             Write-Log "Copying $($sourceDir.FullName) to $destDir"
-            Copy-Item -Path $sourceDir.FullName -Destination $destDir -Recurse -Force
+            Copy-Item -LiteralPath $sourceDir.FullName -Destination $destinationDirectory -Recurse -Force
         }
     }
 
