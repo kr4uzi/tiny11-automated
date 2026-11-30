@@ -316,7 +316,7 @@ function Set-GamingInterruptLatency {
                     if (-not (Test-Path -LiteralPath $affinityKey)) {
                         New-Item -Path $affinityKey -Force -ErrorAction Stop | Out-Null
                     }
-                    New-ItemProperty -Path $affinityKey -Name 'DevicePriority' -Value 'High' -PropertyType String -Force -ErrorAction Stop | Out-Null
+                    New-ItemProperty -Path $affinityKey -Name 'DevicePriority' -Value 3 -PropertyType DWord -Force -ErrorAction Stop | Out-Null
                 } catch {
                     Write-Log "  could not set interrupt priority on $desc ($_)" 'WARN'
                 }
